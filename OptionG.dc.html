@@ -1,0 +1,711 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design E: tabbed</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&amp;family=IBM+Plex+Sans+Condensed:wght@600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;family=Lexend:wght@400;500;600;700&amp;family=Atkinson+Hyperlegible:wght@400;700&amp;display=swap">
+<style>
+body{margin:0;font-family:"IBM Plex Sans",system-ui,sans-serif}
+a{color:var(--link)}a:hover{text-decoration:underline}
+.mo{font-family:"IBM Plex Mono",monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.cn{font-family:"IBM Plex Sans Condensed",sans-serif;font-weight:700}
+.mn{font-family:"IBM Plex Mono",monospace;font-feature-settings:'tnum' 1}
+.pp{background:var(--paper);border:1px solid var(--rule)}
+.hatch{background:repeating-linear-gradient(135deg,var(--rule) 0 2px,transparent 2px 6px)}
+th{font:600 11px "IBM Plex Mono",monospace;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);text-align:left;padding:10px 12px 10px 0;border-bottom:2px solid var(--ink)}
+td{padding:10px 12px 10px 0;border-bottom:1px solid var(--hair);font-size:13px}
+.r{text-align:right}
+.stretch{color:var(--ink);text-decoration:none;font-weight:600}.stretch:hover{color:var(--link)}.stretch::after{content:"";position:absolute;inset:0}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none;background:var(--sunk);border-bottom:1px solid var(--rule);margin:0 -24px;padding:0}.tabs::-webkit-scrollbar{display:none}
+@keyframes bankGlow{0%,100%{text-shadow:0 0 0 transparent}50%{text-shadow:0 0 4px var(--gain),0 0 10px var(--gain),0 0 20px var(--gain)}}
+.tlscroll:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.tljump{scrollbar-width:none}.tljump::-webkit-scrollbar{display:none}
+@media (max-width:640px){.tlscroll{max-height:65vh!important}}
+.lock{position:relative;display:inline-flex;align-items:center;color:var(--muted);cursor:help;outline:none}
+.lock:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.lock .tip{display:none;position:absolute;right:0;bottom:calc(100% + 6px);width:230px;padding:8px 10px;background:var(--ink);color:var(--paper);font:500 12px/1.45 'IBM Plex Sans',sans-serif;text-align:left;z-index:5}
+.lock:hover .tip,.lock:focus .tip{display:block}
+
+/* Mid widths: tasks and bank sit side by side above the tabs; phones stack them. */
+@media (max-width:1040px){.lay{flex-direction:column}.gm{width:100%}.gs{order:-1;flex:0 0 auto!important;flex-direction:row!important;align-items:stretch;width:100%}.gs>section{flex:1 1 0;min-width:0}.gs>[data-section="bank"]{flex:0 0 280px}.gs>[style*="display:none"]+[data-section="bank"]{flex:1 1 0}}
+@media (max-width:640px){.gs{flex-direction:column!important}.gs>[data-section="bank"]{flex:0 0 auto}}
+@media (max-width:640px){.pad{padding-left:16px!important;padding-right:16px!important}.vit{grid-auto-flow:column;grid-template-rows:repeat(2,auto);grid-template-columns:none!important;grid-auto-columns:50%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}.vit::-webkit-scrollbar{display:none}.vi:nth-child(4n+1){scroll-snap-align:start}.vdots{display:flex!important}.band h1{font-size:28px!important}.tabs{display:none!important}.tstep{display:flex!important}}
+@media (max-width:480px){.pips{gap:2px!important}.pip{width:6px!important}.agrid{grid-template-columns:minmax(0,1fr)!important}}
+/* Reading mode swaps every face for one designed for easier reading, and drops spaced-out capitals, which are harder to track. */
+[data-read="lexend"] *{font-family:Lexend,system-ui,sans-serif!important}
+[data-read="atkinson"] *{font-family:"Atkinson Hyperlegible",system-ui,sans-serif!important}
+[data-read="lexend"],[data-read="atkinson"]{word-spacing:.08em;line-height:1.55}
+[data-read="lexend"] .mo,[data-read="atkinson"] .mo{text-transform:none!important;letter-spacing:.01em!important;font-size:12.5px!important}
+</style>
+</helmet>
+
+<div data-read="{{readFont}}" onClick="{{onPageClick}}" style="--bg:{{th.bg}};--paper:{{th.paper}};--sunk:{{th.sunk}};--ink:{{th.ink}};--ink2:{{th.ink2}};--muted:{{th.muted}};--rule:{{th.rule}};--hair:{{th.hair}};--link:{{th.link}};--danger:{{th.danger}};--gain:{{th.gain}};background:var(--bg);color:var(--ink);min-height:100vh;color-scheme:{{th.scheme}}">
+<div style="max-width:1360px;margin:0 auto;padding-bottom:56px">
+<div class="pad" style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:8px;padding:8px 32px">
+<a href="OptionI.dc.html" style="margin-right:auto;display:inline-flex;align-items:center;min-height:44px;font-weight:600;font-size:13px">Switch to design G</a>
+<button type="button" onClick="{{toggleReg}}" aria-pressed="{{regAttr}}" style="min-height:44px;padding:0 16px;background:transparent;color:var(--ink);border:1px dashed var(--danger);font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">{{regLabel}}</button>
+<button type="button" onClick="{{toggleStatus}}" aria-pressed="{{inactiveAttr}}" style="min-height:44px;padding:0 16px;background:transparent;color:var(--ink);border:1px dashed var(--muted);font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">{{statusLabel}}</button>
+<button type="button" onClick="{{toggleGk}}" aria-pressed="{{gkAttr}}" style="min-height:44px;padding:0 16px;background:transparent;color:var(--ink);border:1px dashed var(--muted);font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">{{gkLabel}}</button>
+<button type="button" onClick="{{toggleLong}}" aria-pressed="{{longAttr}}" style="min-height:44px;padding:0 16px;background:transparent;color:var(--ink);border:1px dashed var(--muted);font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">{{longLabel}}</button>
+<button type="button" onClick="{{toggleRead}}" aria-pressed="{{readAttr}}" style="min-height:44px;padding:0 16px;background:transparent;color:var(--ink);border:1px solid var(--rule);font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">{{readLabel}}</button>
+<button type="button" onClick="{{toggleViewer}}" aria-pressed="{{ownerAttr}}" style="min-height:44px;padding:0 16px;background:transparent;color:var(--ink);border:1px dashed var(--muted);font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">{{viewerLabel}}</button>
+<button type="button" onClick="{{toggleTheme}}" aria-pressed="{{darkAttr}}" style="min-height:44px;padding:0 16px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">{{themeLabel}}</button>
+</div>
+
+<div class="pg" style="display:flex;flex-direction:column">
+
+<div class="band pad" style="position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;background:{{band.bg}};color:{{band.fg}};border-bottom:{{band.rule}};padding:{{band.pad}}">
+<div role="img" aria-label="Number 76, {{status.word}}" style="display:flex;flex-direction:column;align-items:center;min-width:66px">
+<span class="cn" style="background:{{band.cubeBg}};color:{{band.cubeFg}};box-shadow:{{band.cubeRing}};font-size:30px;line-height:1;padding:8px 10px;align-self:stretch;text-align:center">76</span>
+<span style="display:block;height:4px;align-self:stretch;background:{{status.bright}}"></span>
+<span class="mo" style="font-size:9.5px;letter-spacing:.1em;margin-top:4px;color:{{status.bright}}">{{status.word}}</span>
+</div>
+<div style="flex:1 1 240px;min-width:0"><h1 class="cn" style="margin:0;font-size:36px;line-height:1">Leyla Egli</h1><div class="mo" style="color:{{band.soft}};margin-top:5px">RD · SHL · Tampa Bay Barracuda · S91</div></div>
+<div style="display:flex;gap:22px;align-items:baseline"><span><span class="mo" style="color:{{band.soft}}">{{head.label}}</span> <span class="mn" title="{{bankTitle}}" aria-label="{{head.aria}}" style="font-size:19px;font-weight:600;color:{{head.color}};--gain:{{band.bank}};border-radius:3px;animation:{{glowStyle.anim}};background:{{glowStyle.bg}};box-shadow:{{glowStyle.ring}};text-shadow:{{glowStyle.glow}}">{{head.text}}</span></span></div>
+<sc-if value="{{cta.live}}" hint-placeholder-val="{{true}}"><a href="{{cta.href}}" style="align-items:center;gap:10px;min-height:46px;padding:0 16px;background:{{cta.bg}};color:{{cta.fg}};font-weight:600;font-size:14px;text-decoration:none;display:{{vis.flex}}">{{cta.label}}</a></sc-if><sc-if value="{{cta.dead}}" hint-placeholder-val="{{false}}"><span aria-disabled="true" title="No banked TPE and no redistribution left" style="align-items:center;min-height:46px;padding:0 16px;border:1.5px solid {{band.soft}};color:{{band.soft}};opacity:.7;font-weight:600;font-size:14px;display:{{vis.flex}}">Update attributes</span></sc-if>
+</div>
+
+<section data-section="header">
+<dl class="vit pad" tabIndex="0" onScroll="{{onVitScroll}}" aria-label="Player details, swipe for more on small screens" style="margin:0;padding:0 32px;background:var(--paper);border-bottom:1px solid var(--rule);display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr))">
+<sc-for list="{{vitals}}" as="v" hint-placeholder-count="8">
+<div class="vi" style="margin:16px 16px 16px 0;padding:1px 0 1px 10px;border-left:2px solid {{team}}">
+<dt class="mo">{{v.k}}</dt>
+<dd style="margin:6px 0 0;font-size:15px;font-weight:500">{{v.v}}</dd>
+</div>
+</sc-for>
+</dl>
+<div class="vdots" aria-hidden="true" style="display:none;justify-content:center;gap:6px;padding:10px 0;background:var(--paper)">
+<sc-for list="{{vdots}}" as="d" hint-placeholder-count="2"><span style="width:{{d.w}};height:6px;border-radius:3px;background:{{d.c}}"></span></sc-for>
+</div>
+</section>
+
+<section data-section="tpe-ledger" class="pad" style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px 20px;padding:8px 32px;background:var(--sunk);border-bottom:1px solid var(--rule);font-size:13px">
+<span style="color:var(--muted)"><span class="mo" style="color:var(--ink);margin-right:10px">TPE</span>Applied <span class="mn" style="color:{{ledger.color}};font-weight:{{ledger.weight}}">{{ledger.applied}}</span> · Banked <span class="mn" style="color:var(--gain);font-weight:600">{{bankedText}}</span> · Total <span class="mn" style="color:var(--ink)">1,143</span> · Peak <span class="mn" style="color:var(--ink)">1,143</span><sc-if value="{{ledger.on}}" hint-placeholder-val="{{false}}"><span style="margin-left:12px;color:var(--danger);font-weight:600">Over the total: regress before anything else can be spent</span></sc-if></span>
+<div style="flex-wrap:wrap;gap:4px;align-items:center;display:{{vis.flex}}">
+<sc-if value="{{redist.on}}" hint-placeholder-val="{{true}}"><a href="#redistribute" style="display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-weight:600;text-decoration:none">Redistribute <span class="mn" style="font-weight:400;color:var(--muted);margin-left:6px">{{redist.left}} left</span></a></sc-if><sc-if value="{{redist.off}}" hint-placeholder-val="{{false}}"><span aria-disabled="true" title="No redistribution TPE left" style="display:inline-flex;align-items:center;min-height:44px;padding:0 12px;font-weight:600;color:var(--muted);opacity:.7">Redistribute <span class="mn" style="font-weight:400;margin-left:6px">0 left</span></span></sc-if>
+<sc-if value="{{retireOk}}" hint-placeholder-val="{{true}}"><button type="button" onClick="{{openRetire}}" aria-haspopup="dialog" title="Asks you to confirm by typing the player's name. Can be undone within 7 days." style="display:inline-flex;align-items:center;min-height:44px;padding:0 12px;background:none;border:0;color:var(--danger);font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">Retire player…</button></sc-if><sc-if value="{{retireBlocked}}" hint-placeholder-val="{{false}}"><span aria-disabled="true" style="display:inline-flex;align-items:center;min-height:44px;padding:0 12px;color:var(--muted);font-weight:600;text-decoration:none;opacity:.8;cursor:not-allowed">You must regress before you may retire</span></sc-if>
+</div>
+</section>
+
+<div class="lay pad" style="display:flex;flex-wrap:nowrap;gap:28px;padding:28px 32px 0;align-items:flex-start">
+<main class="gm" style="flex:1 1 auto;min-width:0">
+<section data-section="tabs" class="pp" style="padding:0 24px 24px">
+<div class="tstep" style="display:none;align-items:center;justify-content:space-between;background:var(--sunk);border-bottom:4px solid {{accent}};margin:0 -24px">
+<button type="button" onClick="{{prevTab}}" aria-label="{{prevLabel}}" style="flex:0 0 auto;width:56px;min-height:56px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--ink);cursor:pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 3L5 8l5 5"></path></svg></button>
+<div aria-live="polite" style="text-align:center;min-width:0"><div class="cn" style="font-size:21px;line-height:1.1">{{curTab.name}}</div><div class="mo" style="margin-top:3px">{{curTab.pos}}</div></div>
+<button type="button" onClick="{{nextTab}}" aria-label="{{nextLabel}}" style="flex:0 0 auto;width:56px;min-height:56px;display:flex;align-items:center;justify-content:center;background:none;border:0;color:var(--ink);cursor:pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 3l5 5-5 5"></path></svg></button>
+</div>
+<div class="tabs" role="tablist" aria-label="Player sections">
+<sc-for list="{{tabs}}" as="tb" hint-placeholder-count="4"><button type="button" role="tab" data-section="{{tb.id}}" aria-selected="{{tb.sel}}" onClick="{{tb.pick}}" style="flex:0 0 auto;min-height:52px;padding:0 18px;background:{{tb.bg}};border:0;border-right:1px solid var(--rule);border-bottom:4px solid {{tb.bar}};margin-bottom:-1px;color:{{tb.fg}};font:700 17px 'IBM Plex Sans Condensed',sans-serif;cursor:pointer">{{tb.name}}</button></sc-for>
+</div>
+<div role="tabpanel" style="padding-top:18px">
+
+<sc-if value="{{is.attributes}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px">
+<span class="mo">Each pip is one point · ceiling 20</span>
+<span style="display:flex;flex-wrap:wrap;gap:14px"><sc-for list="{{legend}}" as="l" hint-placeholder-count="5"><span class="mo" style="display:flex;align-items:center;gap:6px;color:var(--ink)"><span style="width:8px;height:12px;background:{{l.c}}"></span>{{l.t}}</span></sc-for></span>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-top:12px;padding:8px 0 8px 12px;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)"><span class="mo" style="color:var(--ink);font-weight:600">Latest update</span><span style="font-size:13.5px"><span class="mn">11/23/26</span> · Puckhandling <span class="mn">16 → 17</span></span><div role="group" aria-label="Highlight changed rows" title="Rows with a green edge changed in this range" style="margin-left:auto;display:flex;align-items:center;gap:4px"><span class="mo" style="margin-right:4px">Highlight</span><sc-for list="{{hlOpts}}" as="h" hint-placeholder-count="3"><button type="button" aria-pressed="{{h.sel}}" onClick="{{h.pick}}" style="min-height:34px;padding:0 10px;border:1.5px solid {{h.line}};background:{{h.bg}};color:{{h.fg}};font:600 12.5px 'IBM Plex Sans',sans-serif;cursor:pointer">{{h.name}}</button></sc-for></div></div>
+<div class="agrid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:8px 40px;margin-top:4px">
+<sc-for list="{{groups}}" as="g" hint-placeholder-count="4">
+<div style="padding-top:14px">
+<div style="display:flex;justify-content:space-between;margin-bottom:6px"><h3 class="mo" style="margin:0;color:var(--ink);font-weight:600">{{g.name}}</h3><span class="mo">{{g.avgLabel}}</span></div>
+<sc-for list="{{g.rows}}" as="r" hint-placeholder-count="7">
+<div style="display:flex;align-items:center;gap:12px;padding:5px 0 5px {{r.indent}};border-top:1px solid var(--hair);border-left:3px solid {{r.edge}};background:{{r.tint}}">
+<span style="flex:0 0 112px;font-size:13px;color:{{r.labelColor}}">{{r.label}}</span>
+<span aria-hidden="true" class="pips" style="display:flex;gap:3px;flex:0 0 auto;opacity:{{r.ghost}}"><sc-for list="{{r.pips}}" as="p" hint-placeholder-count="20"><span class="pip" style="width:8px;height:12px;background:{{p}}"></span></sc-for></span>
+<span style="flex:1 1 auto;display:flex;justify-content:flex-end;align-items:baseline;gap:6px;padding-right:2px;white-space:nowrap"><sc-if value="{{r.gained}}" hint-placeholder-val="{{false}}"><span class="mn" title="{{r.gainTitle}}" style="font-size:11.5px;font-weight:600;color:var(--gain)">{{r.gainText}}</span></sc-if><sc-if value="{{r.fixed}}" hint-placeholder-val="{{false}}"><span class="lock" tabIndex="0" role="img" aria-label="{{r.lockTip}}"><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1" fill="currentColor"></rect><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5" fill="none" stroke="currentColor" stroke-width="1.4"></path></svg><span class="tip" aria-hidden="true">{{r.lockTip}}</span></span></sc-if><span style="font:{{r.weight}} 14px 'IBM Plex Mono',monospace;color:{{r.valueColor}}">{{r.v}}</span></span>
+</div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<button type="button" onClick="{{openRf}}" aria-haspopup="dialog" style="display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;width:100%;min-height:52px;margin-top:20px;padding:8px 14px;background:var(--sunk);border:1px solid var(--rule);border-left:4px solid {{rfEdge}};color:var(--ink);font:inherit;text-align:left;cursor:pointer"><span class="mo" style="color:var(--ink);font-weight:600">Role fitness</span><span style="font-size:13.5px">Best fit: <strong>{{rfTop.roles}}</strong> <span class="mn" style="font-weight:600">{{rfTop.v}}</span></span><span style="margin-left:auto;font-size:13px;font-weight:600;color:var(--link)">See all {{rfCount}} roles</span></button>
+</sc-if>
+
+<sc-if value="{{is.career}}" hint-placeholder-val="{{false}}">
+<p style="margin:0 0 10px;font-size:13px;color:var(--muted)">View on the index: <sc-for list="{{indexLinks}}" as="i" hint-placeholder-count="4"><a href="#index" style="font-weight:600;white-space:nowrap">{{i.label}} ↗</a>{{i.sep}}</sc-for></p>
+<span class="mo">{{honourTotal}} · from the portal's achievements · hatched cells: stat lines to fill from the index</span>
+<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 20px">
+<sc-for list="{{honours}}" as="h" hint-placeholder-count="2"><span style="display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid var(--rule);font-size:13px"><span aria-hidden="true" style="color:var(--link)">★</span><strong>{{h.what}}</strong><sc-if value="{{h.repeated}}" hint-placeholder-val="{{false}}"><span class="mn" style="font-size:11px">{{h.times}}</span></sc-if><span style="color:var(--muted)">{{h.lg}}</span><sc-for list="{{h.teams}}" as="tm" hint-placeholder-count="1"><span role="img" aria-label="{{tm.name}} logo" class="mn" style="width:24px;height:24px;background:{{team}};color:{{onTeam}};font-size:9px;display:inline-flex;align-items:center;justify-content:center">{{tm.abbr}}</span></sc-for></span></sc-for>
+</div>
+<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:8px"><div role="group" aria-label="Show league" style="display:flex;gap:4px;flex:0 0 auto"><sc-for list="{{tlLeagues}}" as="l" hint-placeholder-count="5"><button type="button" aria-pressed="{{l.sel}}" onClick="{{l.pick}}" style="min-height:36px;padding:0 10px;border:1.5px solid {{l.line}};background:{{l.bg}};color:{{l.fg}};font:600 12.5px 'IBM Plex Sans',sans-serif;cursor:pointer">{{l.name}}</button></sc-for></div><nav aria-label="Jump to season" class="tljump" style="display:flex;align-items:center;gap:4px;overflow-x:auto;flex:1 1 240px;min-width:0"><span class="mo" style="flex:0 0 auto;margin-right:4px">Jump to</span><sc-for list="{{tlJumps}}" as="j" hint-placeholder-count="5"><button type="button" onClick="{{j.go}}" title="{{j.title}}" style="flex:0 0 auto;min-height:36px;padding:0 9px;border:1px solid var(--rule);background:transparent;color:var(--ink);font:600 12px 'IBM Plex Mono',monospace;cursor:pointer">{{j.label}}</button></sc-for></nav></div>
+<div data-tl-scroll="1" class="tlscroll" tabIndex="0" role="region" aria-label="Career timeline, scrolls on its own" style="position:relative;max-height:560px;overflow-y:auto;overscroll-behavior:contain;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:14px 4px 0 0">
+<ol style="list-style:none;margin:0;padding:0">
+<sc-for list="{{timeline}}" as="n" hint-placeholder-count="5">
+<li data-tl-key="{{n.key}}" tabIndex="-1" style="display:grid;grid-template-columns:56px 22px minmax(0,1fr);gap:0 12px;outline:none">
+<div class="mn" style="font-size:15px;font-weight:600;padding-top:2px;color:{{n.seasonColor}}">{{n.season}}</div>
+<div style="position:relative;display:flex;justify-content:center"><span style="position:absolute;top:0;bottom:0;width:2px;background:var(--rule)"></span><span style="position:relative;margin-top:5px;width:12px;height:12px;border-radius:50%;background:{{n.dot}};border:2px solid {{n.ring}};box-sizing:border-box"></span></div>
+<div style="padding-bottom:22px;min-width:0">
+<sc-if value="{{n.isChange}}" hint-placeholder-val="{{false}}"><div style="padding:10px 12px;border:1px dashed {{n.ring}};background:var(--sunk)"><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><strong style="font-size:14.5px">{{n.title}}</strong><span class="mo">New index record</span></div><p style="margin:5px 0 0;font-size:13px;line-height:1.5;color:var(--ink2)">{{n.detail}}</p></div></sc-if>
+<sc-if value="{{n.known}}" hint-placeholder-val="{{true}}">
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><span role="img" aria-label="{{n.team}} logo" class="mn" style="width:28px;height:28px;background:{{n.markBg}};color:{{n.markFg}};font-size:10px;display:inline-flex;align-items:center;justify-content:center">{{n.abbr}}</span><strong style="font-size:15px">{{n.title}}</strong><span class="mo">{{n.tag}}</span></div>
+<p style="margin:6px 0 0;font-size:13.5px;color:var(--ink2)">{{n.detail}}</p>
+<sc-for list="{{n.awards}}" as="aw" hint-placeholder-count="0"><div style="margin-top:6px;display:flex;align-items:center;gap:8px;font-size:13px"><span aria-hidden="true" style="color:var(--link)">★</span><strong>{{aw.what}}</strong><span style="color:var(--muted)">{{aw.lg}} with {{aw.team}}</span></div></sc-for>
+<sc-if value="{{n.stats}}" hint-placeholder-val="{{true}}"><div style="overflow-x:auto;margin-top:10px;max-width:620px"><table style="width:100%;border-collapse:collapse;min-width:440px">
+<thead><tr><th style="padding:6px 12px 6px 0;font-size:10px">{{n.season}} {{n.lg}}</th><sc-for list="{{n.cols}}" as="sc" hint-placeholder-count="6"><th class="r" style="padding:6px 0 6px 12px;font-size:10px">{{sc}}</th></sc-for></tr></thead>
+<tbody><sc-for list="{{n.lines}}" as="sl" hint-placeholder-count="3"><tr><td style="padding:7px 12px 7px 0;font-size:12.5px;white-space:nowrap;color:var(--ink)">{{sl.label}}</td><sc-for list="{{sl.cols}}" as="sc" hint-placeholder-count="6"><td class="r" style="padding:7px 0 7px 12px"><span class="hatch" style="display:inline-block;width:24px;height:10px"></span></td></sc-for></tr></sc-for></tbody>
+</table></div><sc-if value="{{n.current}}" hint-placeholder-val="{{false}}"><p style="margin:6px 0 0;font-size:12px;color:var(--muted)">A Playoffs line appears here if the team plays any playoff games.</p></sc-if></sc-if>
+</sc-if>
+<sc-if value="{{n.unknown}}" hint-placeholder-val="{{false}}"><div class="hatch" style="height:34px;max-width:420px;display:flex;align-items:center;padding:0 12px;font-size:12.5px;color:var(--muted)"><span style="background:var(--paper);padding:0 4px">{{n.detail}}</span></div></sc-if>
+</div>
+</li>
+</sc-for>
+</ol>
+</div>
+<p style="margin:8px 0 0;font-size:12.5px;color:var(--muted)">{{tlCount}}. Scroll inside the timeline, or use Jump to.</p>
+</sc-if>
+
+<sc-if value="{{is.activity}}" hint-placeholder-val="{{false}}">
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
+<sc-for list="{{actTabs}}" as="a" hint-placeholder-count="2"><button type="button" aria-pressed="{{a.sel}}" onClick="{{a.pick}}" style="min-height:40px;padding:0 14px;border:1.5px solid {{a.line}};background:{{a.bg}};color:{{a.fg}};font:600 13px 'IBM Plex Sans',sans-serif;cursor:pointer">{{a.name}}</button></sc-for>
+<span style="margin-left:auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap"><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)">Search <input type="search" aria-label="Search history" style="min-height:38px;width:170px;padding:0 10px;background:var(--paper);color:var(--ink);border:1px solid var(--rule);font:inherit"></label><a href="#csv" style="font-size:13px;font-weight:600;min-height:40px;line-height:40px">Download CSV</a></span>
+</div>
+<div style="overflow-x:auto">
+<sc-if value="{{isTpe}}" hint-placeholder-val="{{true}}"><table style="width:100%;border-collapse:collapse;min-width:640px"><thead><tr><th>Group</th><th>Type</th><th>Description</th><th class="r">Amount</th><th>Date</th><th>Submitted by</th></tr></thead><tbody>
+<sc-for list="{{tpeRows}}" as="e" hint-placeholder-count="6"><tr><td><span class="hatch" style="display:inline-block;width:36px;height:10px"></span></td><td>{{e.type}}</td><td><sc-if value="{{e.link}}" hint-placeholder-val="{{true}}"><a href="#thread" style="font-weight:500">{{e.what}}</a></sc-if><sc-if value="{{e.plain}}" hint-placeholder-val="{{false}}">{{e.what}}</sc-if></td><td class="r mn" style="color:var(--gain);font-weight:600">+{{e.amt}}</td><td class="mn">{{e.d}}</td><td>{{e.by}}</td></tr></sc-for>
+</tbody></table></sc-if>
+<sc-if value="{{isUpd}}" hint-placeholder-val="{{false}}"><table style="width:100%;border-collapse:collapse"><thead><tr><th>Date</th><th>Attribute</th><th class="r">From</th><th class="r">To</th></tr></thead><tbody>
+<sc-for list="{{updRows}}" as="u" hint-placeholder-count="6"><tr><td class="mn">{{u.d}}</td><td>{{u.attr}}</td><td class="r mn">{{u.from}}</td><td class="r mn" style="font-weight:600">{{u.to}}</td></tr></sc-for>
+</tbody></table></sc-if>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:10px;font-size:13px;color:var(--muted)"><span>Newest first. Group is hatched: not on the public page.</span><span>Page 1 of <span class="mn">[n]</span></span></div>
+</sc-if>
+
+<sc-if value="{{is.record}}" hint-placeholder-val="{{false}}">
+<dl style="margin:0;max-width:560px"><sc-for list="{{record}}" as="v" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--hair);font-size:13.5px"><dt style="color:var(--muted)">{{v.k}}</dt><dd style="margin:0;font-weight:600;text-align:right">{{v.v}}</dd></div></sc-for></dl>
+</sc-if>
+</div>
+</section>
+</main>
+
+<aside class="gs" style="flex:0 0 300px;min-width:0;display:flex;flex-direction:column;gap:20px">
+<section data-section="weekly-tasks" class="pp" style="padding:20px;display:{{vis.block}}">
+<h2 class="mo" style="margin:0;color:var(--ink);font-weight:600">This week · 2 of 4 done</h2>
+<p style="margin:4px 0 8px;font-size:12px;color:var(--muted)">Open tasks go to the task page</p>
+<sc-for list="{{tasks}}" as="t" hint-placeholder-count="4">
+<div style="position:relative;display:flex;gap:12px;align-items:center;padding:11px 0;border-top:1px solid var(--hair)">
+<span aria-hidden="true" style="flex:0 0 18px;height:18px;border:1.5px solid {{t.box}};background:{{t.fill}};display:flex;align-items:center;justify-content:center">
+<sc-if value="{{t.done}}" hint-placeholder-val="{{true}}"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="{{onAccent}}" stroke-width="2"><path d="M2 6.5l2.5 2.5L10 3"></path></svg></sc-if>
+</span>
+<span style="flex:1 1 auto;font-size:13.5px"><sc-if value="{{t.open}}" hint-placeholder-val="{{false}}"><a class="stretch" href="{{t.url}}">{{t.name}}</a></sc-if><sc-if value="{{t.done}}" hint-placeholder-val="{{true}}">{{t.name}}<span style="position:absolute;left:-9999px"> (done)</span></sc-if><span style="display:block;font-size:12px;color:var(--muted)">{{t.meta}}</span></span>
+<sc-if value="{{t.open}}" hint-placeholder-val="{{false}}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" style="color:var(--link);flex:0 0 16px"><path d="M6 3l5 5-5 5"></path></svg></sc-if>
+</div>
+</sc-for>
+</section>
+<section data-section="bank" class="pp" style="padding:20px">
+<h2 class="mo" style="margin:0 0 10px;color:var(--ink);font-weight:600">Bank</h2>
+<div class="cn" style="font-size:34px">$28,645,000</div>
+<a href="#bank" style="display:inline-block;font-size:13px;font-weight:600;min-height:44px;line-height:44px">Transactions</a>
+</section>
+</aside>
+</div>
+</div>
+</div>
+<sc-if value="{{toast.on}}" hint-placeholder-val="{{false}}">
+<div role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:30;display:flex;align-items:center;gap:14px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:12px 12px 12px 16px;background:var(--ink);color:var(--paper);box-shadow:0 12px 32px rgba(0,0,0,.3);font-size:14px"><span>{{toast.text}}</span><button type="button" onClick="{{closeToast}}" aria-label="Dismiss" style="flex:0 0 32px;height:32px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--muted);color:var(--paper);cursor:pointer"><svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l10 10M13 3L3 13"></path></svg></button></div>
+</sc-if>
+<sc-if value="{{retireUi.open}}" hint-placeholder-val="{{false}}">
+<div onClick="{{retireUi.cancel}}" style="position:fixed;inset:0;z-index:20;background:{{th.scrim}};display:flex;align-items:center;justify-content:center;padding:16px">
+<section role="dialog" aria-modal="true" aria-labelledby="retire-title" aria-describedby="retire-body" onClick="{{keepRf}}" onKeyDown="{{retireUi.key}}" style="box-sizing:border-box;width:100%;max-width:540px;max-height:calc(100vh - 32px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-top:4px solid var(--danger);box-shadow:0 24px 60px rgba(0,0,0,.3);padding:26px 28px">
+<div class="mo" style="color:var(--danger)">Reversible for 7 days</div>
+<h2 id="retire-title" class="cn" style="margin:8px 0 0;font-size:32px;line-height:1.05">Retire Player</h2>
+<div id="retire-body" role="alert" style="margin-top:16px;padding:14px 16px;background:{{retireUi.dangerBg}};border-left:3px solid var(--danger);font-size:14px;line-height:1.55">
+<div style="font-weight:600">Are you sure you want to retire?</div>
+<p style="margin:6px 0 0">You will have 7 days to change your mind if you haven't yet created a new player. If you unretire there will be a 15% TPE penalty applied to your player.</p>
+</div>
+<dl style="display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:14px 0 0;font-size:13.5px">
+<dt style="color:var(--muted)">Change-your-mind window</dt><dd style="margin:0">7 days, unless you create a new player first</dd>
+<dt style="color:var(--muted)">Unretire penalty</dt><dd style="margin:0"><span class="mn">171 TPE</span> <span style="color:var(--muted)">(15% of 1,143)</span></dd>
+</dl>
+<label for="retire-confirm" style="display:block;margin-top:20px;font-size:13.5px;font-weight:600">Enter your player name below to proceed.</label>
+<div class="mn" style="margin-top:8px;display:inline-block;background:var(--hair);padding:5px 8px;font-size:13.5px">Leyla Egli</div>
+<input id="retire-confirm" type="text" autoComplete="off" spellCheck="false" value="{{retireUi.typed}}" onChange="{{retireUi.onType}}" aria-describedby="retire-hint" style="box-sizing:border-box;width:100%;margin-top:10px;min-height:48px;padding:0 14px;font:500 15px 'IBM Plex Sans',sans-serif;color:var(--ink);background:var(--paper);border:1.5px solid {{retireUi.inputLine}}">
+<div id="retire-hint" style="margin-top:6px;font-size:12.5px;color:{{retireUi.hintColor}}">{{retireUi.hint}}</div>
+<div style="display:flex;justify-content:flex-end;gap:10px;margin-top:22px;flex-wrap:wrap">
+<button type="button" onClick="{{retireUi.cancel}}" style="min-height:48px;padding:0 22px;background:var(--paper);color:var(--ink);border:1.5px solid var(--ink);font:600 14px 'IBM Plex Sans',sans-serif;cursor:pointer">Cancel</button>
+<button type="button" onClick="{{retireUi.confirm}}" disabled="{{retireUi.locked}}" style="min-height:48px;padding:0 22px;background:{{retireUi.btnBg}};color:{{retireUi.btnFg}};border:1.5px solid {{retireUi.btnLine}};font:600 14px 'IBM Plex Sans',sans-serif;cursor:{{retireUi.btnCursor}}">Retire Player</button>
+</div>
+</section>
+</div>
+</sc-if>
+<sc-if value="{{rfOpen}}" hint-placeholder-val="{{false}}">
+<div onClick="{{closeRf}}" style="position:fixed;inset:0;z-index:20;background:{{th.scrim}};display:flex;align-items:center;justify-content:center;padding:16px">
+<section role="dialog" aria-modal="true" aria-labelledby="rf-title" aria-describedby="rf-note" onClick="{{keepRf}}" onKeyDown="{{rfKey}}" style="box-sizing:border-box;width:100%;max-width:780px;max-height:calc(100vh - 32px);overflow:auto;background:var(--paper);color:var(--ink);border:1px solid var(--rule);border-top:4px solid {{rfEdge}};box-shadow:0 24px 60px rgba(0,0,0,.3);padding:22px 24px 24px">
+<div style="display:flex;align-items:flex-start;gap:12px">
+<div style="flex:1 1 auto;min-width:0"><div class="mo">Leyla Egli · Right Defense · {{rfCount}} defence roles</div><h2 id="rf-title" class="cn" style="margin:6px 0 0;font-size:30px;line-height:1.05">Role Fitness</h2></div>
+<button type="button" onClick="{{closeRf}}" aria-label="Close role fitness" style="flex:0 0 44px;height:44px;display:flex;align-items:center;justify-content:center;background:transparent;border:1px solid var(--rule);color:var(--ink);cursor:pointer"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l10 10M13 3L3 13"></path></svg></button>
+</div>
+<p id="rf-note" style="margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted)">Approximate role ratings based on the current build. These ratings are not exact, only an approximation of how the engine actually determines the role ratings.</p>
+<ol style="list-style:none;margin:16px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0 28px">
+<sc-for list="{{rfRoles}}" as="rr" hint-placeholder-count="14">
+<li style="display:grid;grid-template-columns:24px minmax(0,1fr) 34px;align-items:center;gap:4px 10px;padding:9px 0;border-top:1px solid var(--hair)">
+<span class="mn" style="font-size:12px;color:var(--muted)">{{rr.rank}}</span>
+<span style="min-width:0"><span style="font-size:14px;font-weight:{{rr.weight}}">{{rr.role}}</span><sc-if value="{{rr.best}}" hint-placeholder-val="{{false}}"><span class="mo" style="margin-left:8px;color:var(--gain);font-size:10px">Best fit</span></sc-if><span aria-hidden="true" style="display:block;height:6px;margin-top:6px;background:var(--hair)"><span style="display:block;height:100%;width:{{rr.w}};background:{{rr.c}}"></span></span></span>
+<span class="mn" style="text-align:right;font-size:16px;font-weight:600">{{rr.v}}</span>
+</li>
+</sc-for>
+</ol>
+</section>
+</div>
+</sc-if>
+</div>
+</x-dc>
+
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;dark&quot;},&quot;viewer&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;owner&quot;,&quot;visitor&quot;],&quot;default&quot;:&quot;owner&quot;},&quot;status&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;active&quot;,&quot;inactive&quot;],&quot;default&quot;:&quot;active&quot;},&quot;startTab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;attributes&quot;,&quot;career&quot;,&quot;activity&quot;,&quot;record&quot;],&quot;default&quot;:&quot;attributes&quot;},&quot;colorCode&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:true},&quot;glowAt&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;10&quot;,&quot;25&quot;,&quot;50&quot;],&quot;default&quot;:&quot;25&quot;},&quot;banked&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;22&quot;,&quot;0&quot;],&quot;default&quot;:&quot;22&quot;},&quot;redistribution&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;some used&quot;,&quot;all 80 used&quot;],&quot;default&quot;:&quot;some used&quot;},&quot;teamPrimary&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#0ad2d2&quot;,&quot;options&quot;:[&quot;#0ad2d2&quot;,&quot;#d02128&quot;,&quot;#0F2C2B&quot;,&quot;#14213D&quot;]},&quot;teamSecondary&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#f499c2&quot;,&quot;options&quot;:[&quot;#f499c2&quot;,&quot;#000000&quot;,&quot;#0B7A70&quot;,&quot;#F0B429&quot;]},&quot;headerStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;plain&quot;,&quot;fill&quot;],&quot;default&quot;:&quot;plain&quot;},&quot;teamText&quot;:{&quot;editor&quot;:&quot;color&quot;,&quot;default&quot;:&quot;#ffffff&quot;,&quot;options&quot;:[&quot;#ffffff&quot;,&quot;#000000&quot;]},&quot;dyslexia&quot;:{&quot;editor&quot;:&quot;boolean&quot;,&quot;default&quot;:false},&quot;readingFont&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;lexend&quot;,&quot;atkinson&quot;],&quot;default&quot;:&quot;atkinson&quot;},&quot;regression&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;no&quot;,&quot;yes&quot;],&quot;default&quot;:&quot;no&quot;},&quot;roleFitness&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;closed&quot;,&quot;open&quot;],&quot;default&quot;:&quot;closed&quot;},&quot;$preview&quot;:{&quot;width&quot;:1360,&quot;height&quot;:1800}}">
+class Component extends DCLogic {
+  renderVals() {
+    var self = this;
+    var st = this.state || {};
+    // Team colours: the primary fills the header band, the secondary marks team-owned accents (number,
+    // Update, tab line). Links and the info-bar ticks use the portal's own colour so they never change per team.
+    // Defaults are Tampa Bay's PrimaryColor, SecondaryColor and TextColor from the index teams API.
+    var primary = this.props.teamPrimary || '#0ad2d2';
+    var accent = this.props.teamSecondary || this.props.accent || '#f499c2';
+    var teamText = this.props.teamText || '#ffffff';
+    function luminance(hex) {
+      var n = parseInt(hex.replace('#', ''), 16);
+      return [n >> 16 & 255, n >> 8 & 255, n & 255].map(function (c) {
+        c /= 255; return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+      }).reduce(function (sum, c, i) { return sum + c * [0.2126, 0.7152, 0.0722][i]; }, 0);
+    }
+    function contrast(a, b) { var x = luminance(a), y = luminance(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+    // The league's text colour wins when it is legible (4.5:1); otherwise use whichever of near-black or white reads better.
+    // Each team's own colours from the index teams API, so history keeps that team's look after a trade.
+    // Teams the API doesn't cover (national sides like Team Rhine) stay neutral.
+    var TEAM_COLOURS = {
+      'Tampa Bay Barracuda': { bg: '#0ad2d2', text: '#ffffff' },
+      'Detroit Falcons': { bg: '#d02128', text: '#ffffff' }
+    };
+    function teamColours(name) {
+      var c = TEAM_COLOURS[name];
+      if (!c) return { bg: '#2A313C', fg: '#E8ECF3', soft: 'rgba(255,255,255,.76)' };
+      var fg = textOn(c.bg, c.text);
+      return { bg: c.bg, fg: fg, soft: fg === '#12161D' ? 'rgba(18,22,29,.74)' : 'rgba(255,255,255,.76)' };
+    }
+    function textOn(bg, preferred) {
+      if (preferred && contrast(bg, preferred) >= 4.5) return preferred;
+      return contrast(bg, '#12161D') >= contrast(bg, '#FFFFFF') ? '#12161D' : '#FFFFFF';
+    }
+    function isLight(hex) { return textOn(hex) === '#12161D'; }
+    var lightBand = isLight(primary);
+    var isDark = (st.theme || this.props.theme || 'light') === 'dark';
+    var th = isDark
+      ? { scheme: 'dark', bg: '#0E1115', paper: '#161A20', sunk: '#1B2027', ink: '#E8ECF2', ink2: '#C3CAD5', muted: '#98A2B3', rule: '#2A313B', hair: '#222831', pipOff: '#262D37', due: '#F5B33A', danger: '#F97066', gain: '#4ADE80', link: '#8DB8F2', scrim: 'rgba(0,0,0,.62)' }
+      : { scheme: 'light', bg: '#F5F6F8', paper: '#FFFFFF', sunk: '#ECEFF2', ink: '#12161D', ink2: '#3A4350', muted: '#5A6473', rule: '#D9DDE3', hair: '#E6E9ED', pipOff: '#E3E7EC', due: '#B45309', danger: '#B42318', gain: '#1F7A35', link: '#1D5FA8', scrim: 'rgba(18,22,29,.55)' };
+
+    var coded = this.props.colorCode !== false;
+    var tiers = [[5, '#F08A6C', '1 to 5'], [10, '#E9B824', '6 to 10'], [13, '#8DB33A', '11 to 13'], [15, '#3E8E41', '14 to 15'], [20, '#0F6E8C', '16 to 20']];
+    function tierColor(v) {
+      if (!coded) return accent;
+      for (var i = 0; i < tiers.length; i++) if (v <= tiers[i][0]) return tiers[i][1];
+      return accent;
+    }
+    function pips(v) {
+      var on = tierColor(v), out = [];
+      for (var i = 0; i < 20; i++) out.push(i < v ? on : th.pipOff);
+      return out;
+    }
+    // Leyla's six most recent attribute updates, from the portal's update history.
+    var updRows = [
+      { d: '11/23/26', attr: 'Puckhandling', from: 16, to: 17 }, { d: '11/20/26', attr: 'Puckhandling', from: 15, to: 16 },
+      { d: '11/3/26', attr: 'Balance', from: 16, to: 17 }, { d: '11/3/26', attr: 'Passing', from: 16, to: 17 },
+      { d: '10/24/26', attr: 'Stickchecking', from: 15, to: 16 }, { d: '10/15/26', attr: 'Strength', from: 15, to: 16 }
+    ];
+    // gainsFrom turns a list of updates into points gained per attribute, with the dates for the tooltip.
+    function gainsFrom(rows) {
+      var out = {};
+      rows.forEach(function (u) {
+        var g = out[u.attr] || (out[u.attr] = { n: 0, from: u.from, dates: [] });
+        g.n += u.to - u.from; g.from = Math.min(g.from, u.from); g.dates.unshift(u.d);
+      });
+      return out;
+    }
+    function buildGroups(gains, style) {
+      var tint = isDark ? 'rgba(74,222,128,.07)' : 'rgba(31,122,53,.06)';
+      // The portal's skater form shows these read-only at 15 for everyone (attributeForms/SkaterForm.tsx).
+      // Goalies lock Determination, Team Player, Leadership and Professionalism at 15 and Aggression at 8.
+      // They are ghosted rather than hidden: they exist in the sim and FHM players expect to see them.
+      var LOCKED = ['Determination', 'Team Player', 'Leadership', 'Temperament', 'Professionalism'];
+      function mk(rows) {
+        return rows.map(function (r) {
+          var fixed = LOCKED.indexOf(r[0]) >= 0;
+          var g = gains[r[0]], n = g ? g.n : 0, on = fixed ? th.ink2 : tierColor(r[1]), list = [];
+          for (var i = 0; i < 20; i++) list.push(i < r[1] ? on : th.pipOff);
+          return { label: r[0], v: r[1], pips: list, gained: n > 0, gainText: '+' + n, fixed: fixed,
+            ghost: fixed ? '.5' : '1', labelColor: fixed ? th.muted : th.ink, valueColor: fixed ? th.muted : th.ink, weight: fixed ? '400' : '600',
+            lockTip: fixed ? 'Locked at ' + r[1] + ' for every skater. The sim uses it, but nobody can train it.' : '',
+            gainTitle: g ? 'Up from ' + g.from + ' (' + g.dates.join(', ') + ')' : '',
+            edge: style === 'row' && n > 0 ? th.gain : 'transparent', tint: style === 'row' && n > 0 ? tint : 'transparent', indent: style === 'row' ? '8px' : '0' };
+        });
+      }
+      var groups = [
+        { name: 'Offensive', rows: mk([['Screening',5],['Getting Open',15],['Passing',17],['Puckhandling',17],['Shooting Accuracy',13],['Shooting Range',15],['Offensive Read',16]]) },
+        { name: 'Defensive', rows: mk([['Checking',15],['Hitting',9],['Positioning',16],['Stickchecking',16],['Shot Blocking',12],['Faceoffs',5],['Defensive Read',16]]) },
+        { name: 'Physical', rows: mk([['Acceleration',17],['Agility',17],['Balance',17],['Speed',17],['Stamina',16],['Strength',16],['Fighting',5]]) },
+        { name: 'Mental', rows: mk([['Aggression',5],['Bravery',10],['Determination',15],['Team Player',15],['Leadership',15],['Temperament',15],['Professionalism',15]]) }
+      ];
+      // Locked rows are the same for everyone, so the average only counts what a player can train.
+      groups.forEach(function (g) {
+        var open = g.rows.filter(function (r) { return !r.fixed; }), locked = g.rows.length - open.length;
+        var avg = (open.reduce(function (a, r) { return a + r.v; }, 0) / open.length).toFixed(1);
+        g.avgLabel = 'avg ' + avg + (locked ? ' · ' + locked + ' locked' : '');
+      });
+      return groups;
+    }
+    var hl = st.hl || this.props.highlight || 'last';
+    var HL = [['off', 'Off'], ['last', 'Last update'], ['five', 'Last 5']];
+    var groups = buildGroups(hl === 'off' ? {} : gainsFrom(hl === 'last' ? updRows.slice(0, 1) : updRows.slice(0, 5)), 'row');
+
+    // An open task links to wherever the work happens, since many need more than one click.
+    function task(name, meta, done, url) {
+      return { name: name, meta: meta, done: done, open: !done, url: url || '#', box: done ? accent : th.due, fill: done ? accent : 'transparent' };
+    }
+
+    // Same award in the same league becomes one chip; each team it was won with keeps its mark.
+    var raw = [
+      { s: 'S89', what: 'Gold', lg: 'WJC', team: 'Team Rhine' },
+      { s: 'S89', what: '1st All Star Team', lg: 'SMJHL', team: 'Detroit Falcons' }
+    ];
+    function teamMark(name) { return name.split(' ').map(function (w) { return w.charAt(0); }).join('').toUpperCase(); }
+    var byKey = {}, merged = [];
+    raw.forEach(function (h) {
+      var key = h.what + '|' + h.lg;
+      if (!byKey[key]) { byKey[key] = { what: h.what, lg: h.lg, seasons: [], teams: [] }; merged.push(byKey[key]); }
+      var g = byKey[key];
+      g.seasons.push(h.s);
+      if (!g.teams.some(function (x) { return x.name === h.team; })) g.teams.push({ name: h.team, abbr: teamMark(h.team) });
+    });
+    var honours = merged.map(function (g) { return { what: g.what, lg: g.lg, repeated: g.seasons.length > 1, times: '×' + g.seasons.length, teams: g.teams }; });
+
+    // A playoff line only shows once a team has played playoff games. The current season hasn't
+    // reached them yet; past seasons keep the line hatched until the portal says whether they played.
+    // The index keeps skater and goalie stats apart (players/stats and goalies/stats), with different columns.
+    var SKATER_COLS = ['GP', 'G', 'A', 'P', '+/-', 'PIM'], GOALIE_COLS = ['GP', 'W', 'L', 'SV%', 'GAA', 'SO'];
+    function statLinesFor(current, cols) {
+      return (current ? ['Pre-season', 'Regular season'] : ['Pre-season', 'Regular season', 'Playoffs']).map(function (l) { return { label: l, cols: cols }; });
+    }
+    // Only seasons the portal actually shows get a node; gaps are hatched rather than guessed.
+    function node(season, team, title, tag, detail, current, pos) {
+      var cols = pos === 'Goalie' ? GOALIE_COLS : SKATER_COLS;
+      return { isChange: false, cols: cols, season: season, team: team, abbr: team ? teamMark(team) : '', title: title, tag: tag, detail: detail,
+        markBg: teamColours(team).bg, markFg: teamColours(team).fg,
+        known: !!team, unknown: !team, lg: tag.split(' ')[0], stats: !!team && tag !== 'SHL draft', lines: statLinesFor(current, cols), current: !!current,
+        awards: team ? raw.filter(function (h) { return h.s === season; }) : [],
+        dot: current ? accent : (team ? th.paper : th.rule), ring: team ? th.link : th.rule, seasonColor: team ? th.ink : th.muted };
+    }
+    // A position change starts a new index record, in either direction. Each season keeps the columns for
+    // the position played then; the marker sits at the later record's startSeason.
+    function changeNode(season, from, to) {
+      return { season: season, isChange: true, known: false, unknown: false, title: from + ' to ' + to,
+        detail: 'Each season shows the stat columns for the position played that season. Seasons before this sit on the ' + from.toLowerCase() + ' index record.',
+        dot: th.paper, ring: th.due, seasonColor: th.ink };
+    }
+    function exampleSeason(pos, detail) {
+      var n = node('[S8x]', '[SMJHL team]', '[SMJHL team]', 'SMJHL · as ' + pos, detail, false, pos);
+      n.abbr = '?';
+      return n;
+    }
+    // Leyla never changed position, so both examples use placeholders and are off by default.
+    var GK_MODES = ['off', 'goalie to skater', 'skater to goalie'];
+    var gkMode = GK_MODES.indexOf(st.gk) >= 0 ? st.gk : (GK_MODES.indexOf(this.props.positionSwitch) >= 0 ? this.props.positionSwitch : 'off');
+    var seasonsNow = node('S91', 'Tampa Bay Barracuda', 'Tampa Bay Barracuda', 'SHL · now', 'Current season. Right Defense, #76.', true);
+    var seasonS90 = node('S90', '', '', '', '[S90 team and league]');
+    var seasonS89 = node('S89', 'Detroit Falcons', 'Detroit Falcons', 'SMJHL', 'Junior season with two honours.');
+    var draft = node('S87', 'Tampa Bay Barracuda', 'Drafted by Tampa Bay Barracuda', 'SHL draft', 'Round 1, pick 23.');
+    var TIMELINES = {
+      'off': [seasonsNow, seasonS90, seasonS89, node('S88', '', '', '', '[S88 team and league]'), draft],
+      // The common case: a junior goalie who moves to skater.
+      'goalie to skater': [seasonsNow, seasonS90, seasonS89, changeNode('[S89]', 'Goalie', 'Defense'),
+        exampleSeason('Goalie', 'Example only: a goalie season shows goalie columns.'), draft],
+      // Rare, but the same marker works the other way.
+      'skater to goalie': [seasonsNow, seasonS90, exampleSeason('Goalie', 'Example only: after the switch, seasons show goalie columns.'),
+        changeNode('[S8x]', 'Defense', 'Goalie'), seasonS89, node('S88', '', '', '', '[S88 team and league]'), draft]
+    };
+    var INDEX_LINKS = {
+      'off': [{ lg: 'SHL', s: 'S90' }, { lg: 'SMJHL', s: 'S86' }, { lg: 'IIHF', s: 'S87' }, { lg: 'WJC', s: 'S86' }],
+      'goalie to skater': [{ lg: 'SHL', s: 'S90' }, { lg: 'SMJHL', s: '[S8x]', pos: 'Goalie' }, { lg: 'SMJHL', s: '[S89]', pos: 'Defense' }, { lg: 'IIHF', s: 'S87' }, { lg: 'WJC', s: 'S86' }],
+      'skater to goalie': [{ lg: 'SHL', s: 'S90' }, { lg: 'SMJHL', s: 'S86', pos: 'Defense' }, { lg: 'SMJHL', s: '[S8x]', pos: 'Goalie' }, { lg: 'IIHF', s: 'S87' }, { lg: 'WJC', s: 'S86' }]
+    };
+    // Long careers (several IIHF tournaments, a junior goalie spell) get long, so the list scrolls inside its
+    // own box, can be narrowed to one league, and has a jump strip with one button per season.
+    var longOn = typeof st.long === 'boolean' ? st.long : this.props.careerLength === 'long example';
+    function placeholderSeason(n, lg, who) {
+      var x = node('[S' + n + ']', '[' + who + ']', '[' + who + ']', lg, 'Example only: placeholder season.', false, 'Defense');
+      x.abbr = '?';
+      return x;
+    }
+    var longList = [seasonsNow];
+    for (var sn = 90; sn >= 80; sn--) {
+      longList.push(placeholderSeason(sn, sn > 86 ? 'SHL' : 'SMJHL', 'club team'));
+      if (sn % 2 === 0) longList.push(placeholderSeason(sn, sn > 86 ? 'IIHF' : 'WJC', 'national team'));
+    }
+    var tlAll = longOn ? longList : TIMELINES[gkMode];
+    var TL_LEAGUES = ['All', 'SHL', 'SMJHL', 'IIHF', 'WJC'];
+    var tlLeague = TL_LEAGUES.indexOf(st.tlg) >= 0 ? st.tlg : 'All';
+    var tlShown = tlAll.filter(function (n) { return n.isChange || tlLeague === 'All' || n.lg === tlLeague; })
+      .map(function (n, i) { return Object.assign({}, n, { key: 'tl' + i }); });
+    // Scrolls the box itself rather than the page, then moves focus there so keyboard users land on the season.
+    function jumpTo(key) {
+      return function (e) {
+        var btn = e.currentTarget || e.target;
+        var box = btn.closest('section').querySelector('[data-tl-scroll]');
+        var row = box && box.querySelector('[data-tl-key="' + key + '"]');
+        if (!row) return;
+        // An instant jump: a smooth scroll gets cut short partway when focus moves during it.
+        box.scrollTop = row.offsetTop - 8;
+        row.focus({ preventScroll: true });
+      };
+    }
+    var seen = {};
+    var tlJumps = tlShown.filter(function (n) {
+      if (n.isChange || seen[n.season]) return false;
+      seen[n.season] = true;
+      return true;
+    }).map(function (n) { return { label: n.season, title: n.season + (n.lg ? ' ' + n.lg : ''), go: jumpTo(n.key) }; });
+
+    var vitalsList = [
+      { k: 'Shoots', v: 'Right' }, { k: 'Height', v: '6ft 1in' }, { k: 'Weight', v: '178 lbs' },
+      { k: 'Born', v: 'Zug, Switzerland' }, { k: 'IIHF', v: 'Switzerland' }, { k: 'Drafted', v: 'S87' },
+      { k: 'Render', v: 'Ravshana Kurkova' }, { k: 'User', v: 'BoxOfRox' }
+    ];
+    // On phones the vitals page four at a time (2x2). The dots follow the scroll position.
+    var vitalsPage = st.vp || 0;
+    var vdots = [];
+    for (var p = 0; p < Math.ceil(vitalsList.length / 4); p++) {
+      vdots.push({ w: p === vitalsPage ? '18px' : '6px', c: p === vitalsPage ? th.link : th.rule });
+    }
+
+    var cur = st.tab || this.props.startTab || 'attributes';
+    function tab(name, id) {
+      var sel = cur === id;
+      return { name: name, id: id, sel: sel ? 'true' : 'false', bar: sel ? accent : 'transparent', fg: sel ? th.ink : th.muted, bg: sel ? th.paper : 'transparent',
+        pick: function () { self.setState({ tab: id }); } };
+    }
+    var tabNames = [['attributes', 'Attributes'], ['career', 'Career'], ['activity', 'Activity'], ['record', 'Record']];
+    var curIdx = Math.max(0, tabNames.findIndex(function (x) { return x[0] === cur; }));
+    var prevIdx = (curIdx + tabNames.length - 1) % tabNames.length, nextIdx = (curIdx + 1) % tabNames.length;
+    var actKey = st.act || 'tpe';
+    function actTab(name, key) {
+      var sel = actKey === key;
+      return { name: name, sel: sel ? 'true' : 'false', bg: sel ? th.ink : 'transparent', fg: sel ? th.paper : th.ink, line: sel ? th.ink : th.rule,
+        pick: function () { self.setState({ act: key }); } };
+    }
+
+    // Visitors see the same page minus anything only the owner can act on: tasks and every ledger action.
+    var owner = (st.viewer || this.props.viewer || 'owner') === 'owner';
+    function show(d) { return owner ? d : 'none'; }
+    // The page button overrides the tweak's starting value.
+    var readOn = typeof st.read === 'boolean' ? st.read : this.props.dyslexia === true;
+    // Leyla's real banked TPE is 22; the 0 option previews the empty-bank header.
+    var banked = (this.props.banked || '22') === '0' ? 0 : 22;
+    var glowAt = parseInt(this.props.glowAt || '25', 10);
+    // Regression: applied runs over the total. Leyla isn't regressing, so the over-by figures stay placeholders.
+    var regressing = typeof st.reg === 'boolean' ? st.reg : this.props.regression === 'yes';
+
+
+    // Inline rather than a class, so the pulse can't be lost to class handling. Reduced-motion users get a steady glow.
+    function glowStyle(on) {
+      var still = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!on) return { anim: 'none', bg: 'transparent', ring: 'none', glow: 'none' };
+      return { anim: still ? 'none' : 'bankGlow 2.4s ease-in-out infinite', bg: 'transparent', ring: 'none', glow: still ? '0 0 4px var(--gain), 0 0 10px var(--gain)' : 'none' };
+    }
+    // Plain: the header stays on the page colour. The primary fills the number block and the info-bar ticks;
+    // the secondary is the line under the header and the Update button. Fill: the older solid primary band.
+    var stripes = this.props.headerStyle !== 'fill';
+    var brightOnLight = stripes ? !isDark : lightBand;
+    var band = stripes
+      ? { bg: th.paper, fg: th.ink, soft: th.muted, bank: th.gain,
+          rule: '2px solid ' + accent, pad: '14px 32px', cubeBg: primary, cubeFg: textOn(primary, teamText), cubeRing: 'none' }
+      : { bg: primary, fg: textOn(primary, teamText), soft: lightBand ? 'rgba(18,22,29,.74)' : 'rgba(255,255,255,.76)', bank: lightBand ? '#1F7A35' : '#6EE7A0',
+          rule: '4px solid ' + accent, pad: '14px 32px', cubeBg: accent, cubeFg: textOn(accent, teamText), cubeRing: 'none' };
+    // Leyla's real ratings: the portal's own estimate (utils/role-fitness.ts, defence weights, rounded and
+    // floored at 0) run on the attributes above. The portal computes these live from the player's build.
+    var ROLE_FIT = [['Two-Way Defenceman', 17], ['Mobile Defenceman', 17], ['Quarterback', 16], ['Rushing Defenceman', 16],
+      ['Point Shooter', 15], ['Playmaking Defenceman', 15], ['Stay-at-home Defenceman', 14], ['Old-School Defenceman', 14],
+      ['Shutdown Defenceman', 13], ['Crease-Clearing Defenceman', 12], ['Punishing Defenceman', 7], ['Agitator', 2],
+      ['Enforcer', 0], ['Goon', 0]];
+    var rfBest = ROLE_FIT[0][1];
+    var rfOpen = typeof st.rf === 'boolean' ? st.rf : this.props.roleFitness === 'open';
+    function closeRf() { self.setState({ rf: false }); }
+    // Demo kit, the same in E and G: in-page links that would leave for another portal page explain
+    // themselves instead, and Retire opens the portal's real confirm (exact name match, 7-day undo, 15% penalty).
+    var DEMO_LINKS = {
+      '#update': 'In the portal, this opens the Update attributes page.',
+      '#regress': 'In the portal, this opens the regression page.',
+      '#redistribute': 'In the portal, this opens the Redistribute page.',
+      '#bank': 'In the portal, this opens the bank transactions.',
+      '#index': "In the portal, this opens the player's page on the SHL index.",
+      '#thread': 'In the portal, this opens the task thread on the forum.',
+      '#csv': 'In the portal, this downloads the full history as a CSV file.'
+    };
+    function demoText(href) {
+      if (DEMO_LINKS[href]) return DEMO_LINKS[href];
+      if (href.indexOf('#task-') === 0) return "In the portal, this opens the task's page.";
+      return 'In the portal, this link opens its own page.';
+    }
+    function say(text) {
+      if (self.toastTimer) clearTimeout(self.toastTimer);
+      self.setState({ toast: text });
+      self.toastTimer = setTimeout(function () { self.setState({ toast: '' }); }, 5000);
+    }
+    var RETIRE_NAME = 'Leyla Egli';
+    var retireTyped = st.retireTyped || '';
+    // The portal compares the typed text to player.name exactly, so case and spacing count.
+    var nameMatches = retireTyped === RETIRE_NAME;
+    function closeRetire() { self.setState({ retireOpen: false, retireTyped: '' }); }
+    var inactive = typeof st.inactive === 'boolean' ? st.inactive : this.props.status === 'inactive';
+    var demoKit = {
+      toast: { on: !!st.toast, text: st.toast || '' },
+      closeToast: function () { if (self.toastTimer) clearTimeout(self.toastTimer); self.setState({ toast: '' }); },
+      onPageClick: function (e) {
+        var a = e.target && e.target.closest ? e.target.closest('a[href^="#"]') : null;
+        if (!a) return;
+        e.preventDefault();
+        say(demoText(a.getAttribute('href')));
+      },
+      openRetire: function () { self.setState({ retireOpen: true, retireTyped: '' }); },
+      retireUi: {
+        open: st.retireOpen === true, typed: retireTyped, locked: !nameMatches,
+        dangerBg: isDark ? '#2A1715' : '#FEF3F2',
+        hint: retireTyped === '' ? 'Must match exactly, including capitals.' : nameMatches ? 'Name matches.' : 'Does not match yet. Check capitals and spaces.',
+        hintColor: nameMatches ? th.ink : th.muted, inputLine: nameMatches ? th.danger : th.rule,
+        btnBg: nameMatches ? th.danger : 'transparent', btnFg: nameMatches ? '#FFFFFF' : th.muted,
+        btnLine: nameMatches ? th.danger : th.rule, btnCursor: nameMatches ? 'pointer' : 'not-allowed',
+        onType: function (e) { self.setState({ retireTyped: e.target.value }); },
+        cancel: closeRetire,
+        key: function (e) { if (e.key === 'Escape') closeRetire(); },
+        confirm: function () {
+          if (!nameMatches) return;
+          closeRetire();
+          say('In the portal, Leyla would now be retired, with 7 days to unretire.');
+        }
+      },
+      inactiveAttr: inactive ? 'true' : 'false', statusLabel: inactive ? 'Status: Inactive' : 'Status: Active',
+      toggleStatus: function () { self.setState({ inactive: !inactive }); },
+      status: inactive ? { word: 'Inactive', bright: brightOnLight ? '#B91C1C' : '#F87171' } : { word: 'Active', bright: brightOnLight ? '#15803D' : '#4ADE80' }
+    };
+    return Object.assign({
+      th: th, accent: accent, team: primary, band: band,
+      rfOpen: rfOpen, rfCount: ROLE_FIT.length,
+      // The bar's edge takes the best fit's band colour, so it matches the top bar in the modal.
+      rfEdge: tierColor(rfBest),
+      // Ties share the top spot, so the summary names every role at the best value.
+      rfTop: { roles: ROLE_FIT.filter(function (r) { return r[1] === rfBest; }).map(function (r) { return r[0]; }).join(', '), v: rfBest },
+      rfRoles: ROLE_FIT.map(function (r, i) {
+        var best = r[1] === rfBest;
+        return { rank: i + 1, role: r[0], v: r[1], best: best, weight: best ? 600 : 400, w: (r[1] / 20 * 100) + '%', c: r[1] > 0 ? tierColor(r[1]) : 'transparent' };
+      }),
+      openRf: function () { self.setState({ rf: true }); },
+      closeRf: closeRf,
+      keepRf: function (e) { e.stopPropagation(); },
+      rfKey: function (e) { if (e.key === 'Escape') closeRf(); },
+      // Text on a team colour flips dark or light so any team's colours stay readable.
+      onTeam: textOn(primary, teamText), onTeamSoft: lightBand ? 'rgba(18,22,29,.74)' : 'rgba(255,255,255,.76)',
+      onAccent: textOn(accent, teamText), bankOnTeam: lightBand ? '#1F7A35' : '#6EE7A0',
+      readFont: readOn ? (this.props.readingFont || 'lexend') : 'standard',
+      readAttr: readOn ? 'true' : 'false', readLabel: readOn ? 'Dyslexia font: on' : 'Dyslexia font: off',
+      toggleRead: function () { self.setState({ read: !readOn }); },
+      // Bright shades because these sit as a line and text on the dark band; the word carries the meaning too.
+      // Hatched until the portal serves per-season splits; the sim already records all three.
+      darkAttr: isDark ? 'true' : 'false', themeLabel: isDark ? 'Light mode' : 'Dark mode',
+      toggleTheme: function () { self.setState({ theme: isDark ? 'light' : 'dark' }); },
+      ownerAttr: owner ? 'true' : 'false', viewerLabel: owner ? 'Viewing: owner' : 'Viewing: visitor',
+      bankedText: String(banked),
+      retireOk: !regressing, retireBlocked: regressing,
+      regAttr: regressing ? 'true' : 'false', regLabel: regressing ? 'Regression view: on' : 'Regression view: off',
+      toggleReg: function () { self.setState({ reg: !regressing }); },
+      ledger: regressing
+        ? { applied: '[1,143 + n]', color: th.danger, weight: 600, on: true }
+        : { applied: '1,121', color: th.ink, weight: 400, on: false },
+      cta: (function () {
+        // Update needs banked TPE; with none, the button offers Redistribute if any of the 80 remain.
+        var canRedistribute = (self.props.redistribution || 'some used') !== 'all 80 used';
+        // Regression takes the button's slot, since nothing else can be spent until it is done.
+        if (regressing) return { live: true, dead: false, href: '#regress', label: 'Regress attributes', bg: th.danger, fg: textOn(th.danger) };
+        if (banked > 0) return { live: true, dead: false, href: '#update', label: 'Update attributes', bg: accent, fg: textOn(accent, teamText) };
+        if (canRedistribute) return { live: true, dead: false, href: '#redistribute', label: 'Redistribute', bg: accent, fg: textOn(accent, teamText) };
+        return { live: false, dead: true, href: '#', label: '' };
+      })(),
+      redist: (function () {
+        // The portal disables Redistribute once usedRedistribution reaches MAX_REDISTRIBUTION_TPE (80).
+        var spent = (self.props.redistribution || 'some used') === 'all 80 used';
+        return { on: !spent, off: spent, left: spent ? '0' : '[left]' };
+      })(),
+      vis: { block: show('block'), flex: show('flex') },
+      toggleViewer: function () { self.setState({ viewer: owner ? 'visitor' : 'owner' }); },
+      // Banked only means something to the owner, who can spend it; visitors get the player's size instead.
+      head: owner
+        ? (regressing
+          ? { label: 'Over total by', text: '[n]', aria: 'Applied TPE is over the total', color: th.danger }
+          : { label: 'Banked', text: String(banked), aria: banked + ' banked TPE', color: band.bank })
+        : { label: 'Applied / total', text: '1,121 / 1,143', aria: '1,121 applied of 1,143 total TPE', color: band.fg },
+      glowStyle: glowStyle(owner && !regressing && banked >= glowAt), bankTitle: owner && !regressing && banked >= glowAt ? 'Banked TPE is above ' + glowAt + ', ready to spend' : '',
+      vitals: vitalsList, vdots: vdots,
+      onVitScroll: function (e) {
+        var el = e.currentTarget || e.target;
+        var page = Math.round(el.scrollLeft / el.clientWidth);
+        if (page !== vitalsPage) self.setState({ vp: page });
+      },
+      // Phones swap the strip for one name between two arrows; it wraps around at either end.
+      curTab: { name: tabNames[curIdx][1], pos: (curIdx + 1) + ' of ' + tabNames.length },
+      prevLabel: 'Previous: ' + tabNames[prevIdx][1], nextLabel: 'Next: ' + tabNames[nextIdx][1],
+      prevTab: function () { self.setState({ tab: tabNames[prevIdx][0] }); },
+      nextTab: function () { self.setState({ tab: tabNames[nextIdx][0] }); },
+      tabs: [tab('Attributes', 'attributes'), tab('Career', 'career'), tab('Activity', 'activity'), tab('Record', 'record')],
+      is: { attributes: cur === 'attributes', career: cur === 'career', activity: cur === 'activity', record: cur === 'record' },
+      legend: tiers.map(function (x) { return { c: x[1], t: x[2] }; }),
+      groups: groups,
+      honours: honours, honourTotal: raw.length + (raw.length === 1 ? ' honour' : ' honours'),
+      tasks: [
+        task('Activity Check', '+2 TPE', true),
+        task('Weekly Training', '+5 TPE', true),
+        task('S91 SHL Primetime #2', 'Closes 12/4/26, 12:00pm', false, '#task-primetime-2'),
+        task('S91 SHL Hat-Trick #2', 'Closes 12/4/26, 12:00pm', false, '#task-hat-trick-2')
+      ],
+      actTabs: [actTab('TPE events', 'tpe'), actTab('Attribute updates', 'upd')],
+      isTpe: actKey === 'tpe', isUpd: actKey !== 'tpe',
+      // The portal's TPE Events table, minus Player Name, which is redundant on the player's own page.
+      // Group IDs aren't on Leyla's public page, so that column is hatched.
+      tpeRows: [
+        { d: '12/3/26', type: 'Point Task', what: 's91 PT #1', amt: 3, by: 'Moreorless89', link: true, plain: false },
+        { d: '12/3/26', type: 'Point Task', what: 's91 mPT #0', amt: 1, by: 'Moreorless89', link: true, plain: false },
+        { d: '12/1/26', type: 'Point Task', what: 'S90 Awards Preds', amt: 5, by: 'Palace_Posy524', link: true, plain: false },
+        { d: '11/30/26', type: 'Point Task', what: 'S91 SHL PT #0', amt: 3, by: 'Rankle', link: true, plain: false },
+        { d: '11/30/26', type: 'Training', what: 'Weekly Training', amt: 5, by: 'BoxOfRox', link: false, plain: true },
+        { d: '11/30/26', type: 'Activity Check', what: 'Weekly Activity Check', amt: 2, by: 'BoxOfRox', link: false, plain: true }
+      ],
+      updRows: updRows,
+      // Peak TPE sits in the ledger and the user in the details strip, so the record keeps what is left.
+      record: [{ k: 'Drafted', v: 'S87, round 1, pick 23' }, { k: 'Created', v: '1/7/26' }, { k: 'Recruited by', v: 'Google Search' }]
+    }, demoKit, {
+      hlOpts: HL.map(function (h) {
+        var sel = hl === h[0];
+        return { name: h[1], sel: sel ? 'true' : 'false', bg: sel ? th.ink : 'transparent', fg: sel ? th.paper : th.ink, line: sel ? th.ink : th.rule, pick: function () { self.setState({ hl: h[0] }); } };
+      }),
+      timeline: tlShown,
+      tlLeagues: TL_LEAGUES.map(function (l) {
+        var sel = tlLeague === l;
+        return { name: l, sel: sel ? 'true' : 'false', bg: sel ? th.ink : 'transparent', fg: sel ? th.paper : th.ink, line: sel ? th.ink : th.rule, pick: function () { self.setState({ tlg: l }); } };
+      }),
+      tlJumps: tlJumps,
+      tlCount: tlShown.filter(function (n) { return !n.isChange; }).length + ' of ' + tlAll.filter(function (n) { return !n.isChange; }).length + ' entries shown',
+      longAttr: longOn ? 'true' : 'false', longLabel: longOn ? 'Long career example: on' : 'Long career example: off',
+      toggleLong: function () { self.setState({ long: !longOn }); },
+      // The index still holds the full record, so the career tab links each league's page.
+      indexLinks: INDEX_LINKS[gkMode].map(function (l, i, all) {
+        return { label: l.lg + ' since ' + l.s + (l.pos ? ' (' + l.pos + ')' : ''), sep: i < all.length - 1 ? ' · ' : '' };
+      }),
+      gkAttr: gkMode !== 'off' ? 'true' : 'false', gkLabel: 'Position change example: ' + gkMode,
+      toggleGk: function () { self.setState({ gk: GK_MODES[(GK_MODES.indexOf(gkMode) + 1) % GK_MODES.length] }); }
+    });
+  }
+}
+</script>
+</body>
+</html>

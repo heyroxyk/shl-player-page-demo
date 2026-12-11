@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SHL player page: pick a design</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@500;600&amp;family=IBM+Plex+Sans+Condensed:wght@600;700&amp;family=IBM+Plex+Sans:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+a{color:#8DB8F2}a:hover{color:#B9D3F7}
+.pick{display:flex;flex-direction:column;gap:12px;padding:24px 24px 22px;background:#161A20;border:1px solid #2A313B;border-top:4px solid #f499c2;color:#E8ECF2;text-decoration:none}
+.pick:hover{border-color:#8DB8F2;border-top-color:#f499c2;color:#E8ECF2}
+.pick:focus-visible{outline:3px solid #8DB8F2;outline-offset:3px}
+</style>
+</helmet>
+<div style="min-height:100vh;background:#0E1115;color:#E8ECF2;font-family:'IBM Plex Sans',system-ui,sans-serif">
+<div style="max-width:1120px;margin:0 auto;padding:56px 32px 64px;box-sizing:border-box">
+<p style="margin:0;font:600 13px 'IBM Plex Mono',monospace;color:#98A2B3">SHL Portal · player page redesign</p>
+<h1 style="margin:10px 0 0;font:700 56px/1 'IBM Plex Sans Condensed',sans-serif">Two designs, one set of features</h1>
+<p style="margin:16px 0 0;max-width:680px;font-size:17px;line-height:1.55;color:#C3CAD5">Both pages show Leyla Egli's real portal data and work the same way. Only the layout differs. Open each one, try the same things, then pick the layout you'd rather use every week.</p>
+
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px;margin-top:36px">
+<a class="pick" href="OptionG.dc.html">
+<span style="display:flex;align-items:baseline;gap:14px"><span style="font:700 64px/0.9 'IBM Plex Sans Condensed',sans-serif">E</span><span style="font:700 26px 'IBM Plex Sans Condensed',sans-serif">Tabbed</span></span>
+<span style="font-size:15px;line-height:1.55;color:#C3CAD5">The jersey number leads the header, with the player's details in a strip and the TPE ledger as one bar under it. Attributes, Career, Activity and Record each get a tab. Tasks and the bank sit to the side.</span>
+<span style="margin-top:auto;font-weight:600;color:#8DB8F2">Open design E</span>
+</a>
+<a class="pick" href="OptionI.dc.html">
+<span style="display:flex;align-items:baseline;gap:14px"><span style="font:700 64px/0.9 'IBM Plex Sans Condensed',sans-serif">G</span><span style="font:700 26px 'IBM Plex Sans Condensed',sans-serif">One long page</span></span>
+<span style="font-size:15px;line-height:1.55;color:#C3CAD5">The team logo leads the header. This week's tasks come first, then Attributes, Career and History down one page. TPE, Bank, Record and Retire live in the sidebar.</span>
+<span style="margin-top:auto;font-weight:600;color:#8DB8F2">Open design G</span>
+</a>
+</div>
+
+<h2 style="margin:48px 0 0;font:700 26px 'IBM Plex Sans Condensed',sans-serif">Try these on both</h2>
+<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 40px;margin-top:8px;font-size:14.5px;line-height:1.5">
+<div style="padding:12px 0;border-top:1px solid #2A313B"><strong>Highlight</strong><span style="display:block;color:#C3CAD5">In Attributes, switch between Off, Last update and Last 5 to mark the rows that changed.</span></div>
+<div style="padding:12px 0;border-top:1px solid #2A313B"><strong>Locked attributes</strong><span style="display:block;color:#C3CAD5">Point at the lock beside Determination or Leadership to see why it can't be trained.</span></div>
+<div style="padding:12px 0;border-top:1px solid #2A313B"><strong>Role fitness</strong><span style="display:block;color:#C3CAD5">Open the bar under Attributes for all 14 roles.</span></div>
+<div style="padding:12px 0;border-top:1px solid #2A313B"><strong>Career</strong><span style="display:block;color:#C3CAD5">Filter by league, use Jump to, and turn on the long career and position change examples at the top.</span></div>
+<div style="padding:12px 0;border-top:1px solid #2A313B"><strong>History</strong><span style="display:block;color:#C3CAD5">Swap between TPE events and Attribute updates.</span></div>
+<div style="padding:12px 0;border-top:1px solid #2A313B"><strong>Retire player</strong><span style="display:block;color:#C3CAD5">Opens the portal's confirm. Type the name to see it unlock. Nothing is retired.</span></div>
+<div style="padding:12px 0;border-top:1px solid #2A313B"><strong>Other states</strong><span style="display:block;color:#C3CAD5">The buttons along the top switch Regression, Active or Inactive, the dyslexia font, owner or visitor, and light or dark.</span></div>
+<div style="padding:12px 0;border-top:1px solid #2A313B"><strong>Links</strong><span style="display:block;color:#C3CAD5">Links to other portal pages, like Update attributes, show a short note here instead of leaving.</span></div>
+</div>
+<p style="margin:28px 0 0;font-size:14px;color:#98A2B3">Each design has a link in its top left corner to jump straight to the other one. Hatched cells and text in [brackets] are data the portal doesn't serve yet.</p>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1360,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>
